@@ -1,0 +1,293 @@
+---
+title: "Exploring the BRFSS data"
+output: 
+  html_document: 
+    fig_height: 4
+    highlight: pygments
+    theme: spacelab
+---
+
+## Setup
+
+### Load packages
+
+```{r load-packages, message = FALSE}
+library(ggplot2)
+library(dplyr)
+library(tidyr)
+```
+
+## Part 1: Data
+
+### Load data
+
+```{r load-data}
+load("brfss2013.RData")
+```
+
+
+### The Behavioral Risk Factor Surveillance System (BRFSS) - 2013
+
+The Behavioral Risk Factor Surveillance System (BRFSS) is a collaborative project between all of the states in the United States (US) and participating US territories and the Centers for Disease Control and Prevention (CDC). The BRFSS is administered and supported by CDC's Population Health Surveillance Branch, under the Division of Population Health at the National Center for Chronic Disease Prevention and Health Promotion. **BRFSS is an ongoing surveillance system designed to measure behavioral risk factors for the non-institutionalized adult population (18 years of age and older) residing in the US.** The BRFSS was initiated in 1984, with 15 states collecting surveillance data on risk behaviors through monthly telephone interviews. Over time, the number of states participating in the survey increased; by 2001, 50 states, the District of Columbia, Puerto Rico, Guam, and the US Virgin Islands were participating in the BRFSS. Today, all 50 states, the District of Columbia, Puerto Rico, and Guam collect data annually and American Samoa, Federated States of Micronesia, and Palau collect survey data over a limited point- in-time (usually one to three months). In this document, the term “state” is used to refer to all areas participating in BRFSS, including the District of Columbia, Guam, and the Commonwealth of Puerto Rico.
+
+**The BRFSS objective is to collect uniform, state-specific data on preventive health practices and risk behaviors that are linked to chronic diseases, injuries, and preventable infectious diseases that affect the adult population.** Factors assessed by the BRFSS in 2013 include tobacco use, HIV/AIDS knowledge and prevention, exercise, immunization, health status, healthy days — health-related quality of life, health care access, inadequate sleep, hypertension awareness, cholesterol awareness, chronic health conditions, alcohol consumption, fruits and vegetables consumption, arthritis burden, and seatbelt use. 
+
+
+### Sampling, generalization and causal inference
+
+The sample is a stratified random sample. Each state is sampled separately, and within each state telephone numbers are divided into strata (_ststr) and randomly selected at different rates. For landlines there is a second stage, where one adult is randomly chosen from the adults in the household.
+
+**Since 2011, BRFSS conducts both landline telephone- and cellular telephone-based surveys. In conducting the BRFSS landline telephone survey, interviewers collect data from a randomly selected adult in a household. In conducting the cellular telephone version of the BRFSS questionnaire, interviewers collect data from an adult who participates by using a cellular telephone and resides in a private residence or college housing.**
+
+Because people are selected at random, the results can be generalized to the non-institutionalized adult population of the US, as long as the final weight (_llcpwt) is used. The weight corrects for unequal chances of selection and adjusts the sample to match the population's age, sex, race, education and other characteristics.
+
+Health characteristics estimated from the BRFSS pertain to the non-institutionalized adult population, aged 18 years or older, who reside in the US. In 2013, additional question sets were included as optional modules to provide a measure for several childhood health and wellness indicators, including asthma prevalence for people aged 17 years or younger.
+
+#### Generalization
+
+Because people are selected at random, results can be generalized to non-institutionalized US adults, with these caveats:
+
+**Coverage:** people without a phone, and people living in institutions (nursing homes, prisons, military bases), are left out. Children are also excluded, apart from the asthma questions answered on their behalf in an optional module.
+
+**Non-response:** people who refuse or can't be reached may differ systematically from those who answer. For example, very sick people or people who work long hours may be under-represented.
+
+**Self-report bias:** everything is reported by the respondent, including weight, height, drinking and exercise. Expect recall errors and answers shaded toward what sounds acceptable.
+
+**Weighting:** Weighting is described as **"a blanket adjustment for noncoverage and nonresponse"**. Raw, unweighted averages may not represent the population.The section warns that an unweighted analysis assumes noncoverage and nonresponse are the same in every group of the population.
+It also says weighting is meant to reduce bias from unequal chances of being selected, and that raking and weight trimming reduce error in the estimates
+
+<question>
+Quando se fala de bias, como isso afeta os resultados a seguir?
+Qualquer análise feita sem a utilização dos pesos irá carregar possíveis diferenças em taxas de resposta e cobertura para diferentes grupos da população. Quando considerados os pesos, somente o efeito de Self-report bias poderão influenciar na acurácia dos resultados.
+</question>
+
+#### Causality
+
+No causal conclusions are possible. BRFSS is an observational survey.
+
+So any relationship you find, for example between exercise and general health, or smoking and COPD, is an association only. It can be explained by:
+
+Confounding: a third factor such as income, age or education drives both variables.
+Reverse causation: poor health may cause less exercise, rather than the other way around.
+
+
+* * *
+#### Data Description
+
+Complete description of the data columns are at this [page](https://d3c33hcgiwev3.cloudfront.net/_e34476fda339107329fc316d1f98e042_brfss_codebook.html?Expires=1796143081&Signature=kG4d8STLok7Ytd0T6v1c7~Lw4ORyw7ClfRYC2Fkrb3sELdGTnlqzzJaoDxiAS7MjNX0MhqFbkJiszSz-ETMvxg31DXQ2eGb3rZa72cJIAzStNzxyjdJmM0tu58bsuUo44HQke6D5xDf0410H4oxHw8~OyZIzClvJ6ekDZXs9wQI_&Key-Pair-Id=APKAJLTNE6QMUY6HBC5A).
+
+### Dataset notes
+Categorical values are factors in the R workspace. All missing values are coded NA in the R Workspace.
+
+Many variables, such as age, race, education, as well as variables that measure counts of events (drinks, times eating fruit, etc.) have alternate versions in the Calculated Variables section of the dataset. Review this section prior to choosing variables for analysis.
+
+
+```{r example-of-weighted mean}
+# Keep plausible sleep values (0-24 h) and rows that have a final weight.
+# In the R file, _llcpwt is called X_llcpwt.
+dados <- brfss2013 %>%
+  filter(!is.na(sleptim1), sleptim1 <= 24, !is.na(X_llcpwt))
+
+# Unweighted mean (describes the sample) vs weighted mean (estimates the population)
+dados %>%
+  summarise(n_respondents  = n(),
+            unweighted_mean = mean(sleptim1),
+            weighted_mean   = sum(X_llcpwt * sleptim1) / sum(X_llcpwt))
+```
+
+```{r another-way}
+weighted.mean(dados$sleptim1, w = dados$X_llcpwt)
+```
+
+```{r weighted-mean-by-group}
+dados %>%
+  group_by(sex) %>%
+  summarise(n_respondents  = n(),
+            unweighted_mean = mean(sleptim1),
+            weighted_mean   = sum(X_llcpwt * sleptim1) / sum(X_llcpwt))
+```
+
+
+## Part 2: Research questions
+
+**Research quesion 1:** Do adults with a history of cancer (excluding skin cancer) report different exercise, diet and sleep than adults without, within the same age group?
+
+**Research quesion 2:** Among U.S. adults in 2013, is reported nightly sleep duration associated with having been told they have high blood pressure, and is the association still there within the same age group and BMI category?
+
+**Research quesion 3:** Among U.S. adults do those whose main exercises include mind-body practices (yoga or tai chi) report a different sleep duration than those whose main exercises are other kinds of exercise or no exercise at all, within the same age and sex groups?
+
+
+* * *
+
+## Part 3: Exploratory data analysis
+
+
+**Research quesion 1:**
+
+By age group, cancer* ocurrences x (exercise, diet, sleep)
+
+```{r counts-by-age-group}
+brfss2013 %>% ggplot(aes(x=X_ageg5yr)) +
+  geom_bar() +
+  labs(x="Age group", y="Count", title="Respondants by age group") +
+  theme(axis.text.x = element_text(angle=90, hjust=1))
+
+```
+
+```{r disease-occurences-by-age-group}
+brfss2013 %>%
+  filter(!is.na(chcocncr)) %>%
+  group_by(X_ageg5yr) %>%
+  summarise(prop_cancer = mean(chcocncr=="Yes")) %>%
+  ggplot(aes(x = X_ageg5yr, y = prop_cancer)) + geom_col() +
+  scale_y_continuous(labels=scales::percent) +
+  labs(x="Age group", y="Disease rate", title="Cancer by age group") +
+  theme(axis.text.x = element_text(angle=90, hjust=1))
+```
+```{r}
+brfss2013 %>%
+  filter(!is.na(chcocncr)) %>%
+  group_by(X_ageg5yr) %>%
+  summarise(prop_cancer = mean(chcocncr=="Yes")) %>%
+  summarise(max(prop_cancer))
+```
+
+```{r disease-occurences-versus-exercise-by-age-group}
+brfss2013 %>% 
+  filter(!is.na(chcocncr), !is.na(exerany2), !is.na(X_ageg5yr)) %>%
+  group_by(X_ageg5yr, exerany2) %>%
+  summarise(n=n(), prop_cancer = mean(chcocncr == "Yes"), .groups = "drop") %>%
+  ggplot(aes(x=X_ageg5yr, y = prop_cancer, fill=exerany2)) +
+  geom_col(position="dodge") + 
+  scale_y_continuous(labels = scales::percent) +
+  labs(x = "Age group", y = "% ever told they had cancer", fill = "Exercise In Past 30 Days",
+       title = "Cancer history by Exercise In Past 30 Days, within age groups") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+```{r disease-occurences-versus-exercise-by-age-group-diff}
+brfss2013 %>% 
+  filter(!is.na(chcocncr), !is.na(exerany2), !is.na(X_ageg5yr)) %>%
+  group_by(X_ageg5yr, exerany2) %>%
+  summarise(prop_cancer = mean(chcocncr == "Yes"), .groups = "drop") %>%
+  pivot_wider(names_from=exerany2, values_from=prop_cancer) %>%
+  mutate(diff = No/Yes) %>%
+  ggplot(aes(x=X_ageg5yr, y=diff)) + geom_col() + 
+  labs(x= "Age group", y="Ratio of cancer for No/Yes for having exercised in Past 30 Days") + 
+  theme(axis.text.x = element_text(angle=90, hjust=1))
+```
+
+
+```{r disease-occurences-versus-fruit-intake-by-age-group}
+brfss2013 %>% 
+  filter(!is.na(chcocncr), !is.na(X_frutsum), !is.na(X_ageg5yr)) %>%
+  mutate(binned_frutsum=case_when(
+    X_frutsum >= 100 ~ "1+ per day",
+    X_frutsum < 100 ~ "less then 1 per day")) %>%
+  group_by(X_ageg5yr, binned_frutsum) %>%
+  summarise(n=n(), prop_cancer = mean(chcocncr == "Yes"), .groups = "drop") %>%
+  ggplot(aes(x=X_ageg5yr, y = prop_cancer, fill=binned_frutsum)) +
+  geom_col(position="dodge") + 
+  scale_y_continuous(labels = scales::percent) +
+  labs(x = "Age group", y = "% ever told they had cancer", fill = "Fruit intake",
+       title = "Cancer history by fruit intake, within age groups") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+
+
+
+```{r}
+brfss2013 %>%
+  filter(!is.na(sleptim1), sleptim1 <= 24, !is.na(chcocncr), !is.na(X_ageg5yr)) %>%
+  group_by(X_ageg5yr, chcocncr) %>%
+  summarise(mean_sleep_hours = mean(sleptim1), .groups = "drop") %>%
+  pivot_wider(names_from = chcocncr, values_from = mean_sleep_hours) %>%
+  mutate(difference = Yes - No, sleeps_more = case_when(
+    difference > 0 ~ "Cancer=Yes",
+    difference < 0 ~ "Cancer=No",
+    TRUE ~ "Equal"
+  )) %>%
+  knitr::kable(
+    caption   = "Mean sleep hours by cancer history, within age groups",
+    digits    = 2,
+    col.names = c("Age group", "Cancer: Yes", "Cancer: No",
+                  "Difference (Yes − No)", "Sleeps more")
+  )
+```
+```{r}
+brfss2013 %>%
+  filter(!is.na(sleptim1), sleptim1 <= 24, !is.na(chcocncr), !is.na(X_ageg5yr)) %>%
+  group_by(X_ageg5yr, chcocncr) %>%
+  summarise(mean_sleep_hours = mean(sleptim1), .groups = "drop") %>%
+  pivot_wider(names_from = chcocncr, values_from = mean_sleep_hours) %>%
+  mutate(difference = Yes - No, sleeps_more = case_when(
+    difference > 0 ~ "Cancer=Yes",
+    difference < 0 ~ "Cancer=No",
+    TRUE ~ "Equal"
+  )) %>%
+  ggplot(aes(x = X_ageg5yr, y = difference, fill = sleeps_more)) +
+  geom_col() +
+  geom_hline(yintercept = 0) +
+  labs(x = "Age group", y = "Difference in mean sleep (Yes − No), hours",
+       fill = "Sleeps more",
+       title = "Sleep difference by cancer history, within age groups") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+### Analysis
+
+**Research question 1:** Do adults with a history of cancer (excluding skin cancer) report different exercise, diet and sleep than adults without, within the same age group?
+
+Cancer history comes from `chcocncr` ("ever told you had any other types of cancer", which excludes skin cancer). Because it asks whether someone was *ever* told, we don't know whether the cancer came before or after the behaviours below. Together with the observational design, this means every result here is an association, not a cause.
+
+**Age distribution.** The number of respondents per age group (`X_ageg5yr`) rises from about 23,000 at 25–29 to a single peak of about 54,000 at 60–64, then falls. The first and last groups (18–24 and 80 or older) look higher than their neighbours mainly because they are wider: 18–24 covers 7 years and "80 or older" has no upper limit. 4,730 respondents have no age group recorded.
+
+**Cancer by age.** The share of respondents ever told they had cancer rises steadily with age, from 0.9% at 18–24 to 21.6% at 80 or older. Because cancer depends so strongly on age, the comparisons below are made within each age group.
+
+#### Risk factor: exercise
+
+`exerany2` asks whether the respondent did any physical activity or exercise, other than their regular job, in the past 30 days. In every age group, respondents who reported no exercise had a higher cancer rate than those who exercised (for example 3.8% vs. 2.4% at 35–39, and 22.2% vs. 21.4% at 80 or older).
+
+The ratio of the two rates (No/Yes) is largest at 35–39 (1.58) and generally falls with age, down to 1.04 at 75 and older. In the youngest groups cancer is rare, so the ratios rest on few cases and are noisy. The peak at 35–39 should be checked further before reading much into it. The direction is also open: cancer or its treatment may reduce physical activity, rather than inactivity being linked to cancer.
+
+#### Risk factor: diet
+
+As an example of healthy eating, we use fruit intake. `X_frutsum` is the total number of times per day the respondent ate fruit (stored ×100, so 100 = once per day), split into "1+ per day" and "less than 1 per day". It measures how often, not how much.
+
+Within age groups, the cancer rate is almost the same in both fruit groups. The "1+ per day" group is higher by at most about 1 percentage point, equal in three age groups, and slightly lower at 70–74. So there is no clear association between fruit intake and cancer history in this data. If anything, it leans towards cancer survivors eating fruit more often, which could reflect diet changes after a diagnosis. (TODO: add a hypothesis test to check whether these small differences are statistically significant.)
+
+#### Risk factor: sleep
+
+`sleptim1` is the self-reported average hours of sleep in a 24-hour period. It measures duration, not quality. As the table "Mean sleep hours by cancer history, within age groups" shows, respondents with a cancer history report less sleep in every age group from 18 to 64. From 65 to 79 the two groups sleep about the same (the cancer group about 1 minute more), and at 80 or older the cancer group again sleeps slightly less.
+
+The plot "Sleep difference by cancer history, within age groups" shows that the gap is largest among younger adults (about 28 minutes less at 25–29) and shrinks with age (about 3 minutes at 60–64). So among younger adults, a cancer history goes with noticeably shorter sleep. Possible reasons, such as treatment, pain or stress, are not measured here and could be explored further.
+
+
+
+```{r}
+brfss2013 %>%
+  filter(!is.na(X_rfhype5), !is.na(chcocncr)) %>%
+  group_by(X_ageg5yr, chcocncr) %>%
+  summarise(prop_hbp= 100*round(mean(X_rfhype5=="Yes"), 2), .groups = "drop") %>%
+  pivot_wider(names_from = chcocncr, values_from=prop_hbp) %>%
+    mutate(difference = Yes - No, more_hbp = case_when(
+    difference > 0 ~ "Cancer=Yes",
+    difference < 0 ~ "Cancer=No",
+    TRUE ~"Equal"
+  ))
+
+```
+
+
+**Research quesion 2:**
+```{r}
+brfss2013 %>%
+  filter(!is.na(X_rfhype5), !is.na(chcocncr)) %>%
+  group_by(X_ageg5yr, chcocncr) %>%
+  summarise(prop_hbp= 100*round(mean(X_rfhype5=="Yes"), 2), .groups = "drop") %>%
+  ggplot(aes(x=X_ageg5yr, y=prop_hbp, fill=chcocncr)) + geom_col(position="dodge") +
+  labs(x="Age group", y="% with hight blood pressure", fill = "Cancer history") +
+  theme(axis.text.x=element_text(angle=90, hjust=1))
+```
+**Research quesion 3:**

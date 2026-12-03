@@ -1,0 +1,47 @@
+---
+title: "Testing statsr::inference()"
+output: html_document
+---
+
+```{r setup, message=FALSE}
+library(statsr)
+library(dplyr)
+data(nc)  # 1,000 births in North Carolina (2004)
+```
+
+## 1. Confidence interval for a mean
+
+95% CI for the average birth weight (lbs), using the t distribution.
+
+```{r ci-mean}
+inference(y = weight, data = nc, statistic = "mean",
+          type = "ci", method = "theoretical")
+```
+
+## 2. Hypothesis test: difference in means
+
+Do babies of smokers and non-smokers differ in average weight?
+H0: mu_nonsmoker = mu_smoker; HA: they differ.
+
+```{r ht-diff-means}
+inference(y = weight, x = habit, data = nc, statistic = "mean",
+          type = "ht", null = 0, alternative = "twosided",
+          method = "theoretical")
+```
+
+## 3. Same CI with simulation (bootstrap)
+
+```{r ci-bootstrap}
+inference(y = weight, data = nc, statistic = "mean",
+          type = "ci", method = "simulation",
+          boot_method = "perc", nsim = 5000, seed = 42)
+```
+
+## 4. Confidence interval for a proportion
+
+Proportion of low birth weight babies.
+
+```{r ci-proportion}
+inference(y = lowbirthweight, data = nc, statistic = "proportion",
+          type = "ci", success = "low", method = "theoretical")
+```

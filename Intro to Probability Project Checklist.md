@@ -129,15 +129,15 @@ Comparing only people who exercise, rather than yoga vs. everyone, removes the g
 
 ### Summary Statistics
 
-- [ ] Do the summary statistics address the research question?
+- [x] Do the summary statistics address the research question?
 - [ ] Are the summary statistics calculated correctly?
-- [ ] Are the summary statistics formatted well? (Not taking up pages and pages, etc.)
+- [x] Are the summary statistics formatted well? (Not taking up pages and pages, etc.)
 
 ### Narrative
 
-- [ ] Is each plot and R output accompanied by a narrative?
+- [x] Is each plot and R output accompanied by a narrative?
 - [ ] Does the narrative interpret the visuals and summary statistics correctly?
-- [ ] Does the narrative address the research question?
+- [x] Does the narrative address the research question?
 
 ## Exploratory Data Analysis (Research Question Two)
 
@@ -184,5 +184,5 @@ Comparing only people who exercise, rather than yoga vs. everyone, removes the g
 ## Overall Project Details: Organization/Readability
 
 - [x] The document follows the organization of parts outlined in the template.
-- [ ] The narrative uses correct grammar and clearly and succinctly addresses the research question.
-- [ ] The code is clear, readable, well organized, and uses syntax and packages taught in the course.
+- [x] The narrative uses correct grammar and clearly and succinctly addresses the research question.
+- [x] The code is clear, readable, well organized, and uses syntax and packages taught in the course.

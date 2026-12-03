@@ -45,7 +45,7 @@ This checklist is intended to help you critically evaluate your Data Analysis Pr
 - [x] Is the research question phrased in a non-causal way?
 - [x] Is the research question well defined / not vague?
   - **Note:** "Well defined" means it is obvious from the research questions which variables will be involved in the analysis.
-- [ ] Is it clear why this research question is of interest to you and/or the reader?
+- [x] Is it clear why this research question is of interest to you and/or the reader?
 
 ---
 
@@ -123,9 +123,9 @@ Comparing only people who exercise, rather than yoga vs. everyone, removes the g
 
 ### Plots
 
-- [ ] Do the plots address the research questions?
-- [ ] Are the plots properly constructed?
-- [ ] Are the plots formatted well? (Size not too large, not too small, etc.)
+- [x] Do the plots address the research questions?
+- [x] Are the plots properly constructed?
+- [x] Are the plots formatted well? (Size not too large, not too small, etc.)
 
 ### Summary Statistics
 

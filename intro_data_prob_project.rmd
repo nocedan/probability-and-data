@@ -41,13 +41,13 @@ The sample is a stratified random sample. Each state is sampled separately, and 
 
 Because people are selected at random, the results can be generalized to the non-institutionalized adult population of the US, as long as the final weight (_llcpwt) is used. The weight corrects for unequal chances of selection and adjusts the sample to match the population's age, sex, race, education and other characteristics.
 
-Health characteristics estimated from the BRFSS pertain to the non-institutionalized adult population, aged 18 years or older, who reside in the US. In 2013, additional question sets were included as optional modules to provide a measure for several childhood health and wellness indicators, including asthma prevalence for people aged 17 years or younger.
+In 2013, additional question sets were included as optional modules to provide a measure for several childhood health and wellness indicators, including asthma prevalence for people aged 17 years or younger.
 
 #### Generalization
 
 Because people are selected at random, results can be generalized to non-institutionalized US adults, with these caveats:
 
-**Coverage:** people without a phone, and people living in institutions (nursing homes, prisons, military bases), are left out. Children are also excluded, apart from the asthma questions answered on their behalf in an optional module.
+**Coverage:** people without a phone, and people living in institutions (nursing homes, prisons, military bases), are left out.
 
 **Non-response:** people who refuse or can't be reached may differ systematically from those who answer. For example, very sick people or people who work long hours may be under-represented.
 
@@ -269,31 +269,24 @@ The plot "Sleep difference by cancer history, within age groups" shows that the 
 **Research quesion 2:**
 
 Among U.S. adults in 2013, is reported nightly sleep duration associated with having been told they have high blood pressure, and is the association still there within the same age group and BMI category?
-```{r}
+
+```{r rq2-data}
 rq2 <- brfss2013 %>%
   select(
-    sleptim1, # sleep duration (hours per 24h)
+    sleptim1,  # sleep duration (hours per 24h)
     X_rfhype5, # ever told high blood pressure (Yes/No)
     X_ageg5yr, # age group (13 five-year groups)
-    X_bmi5cat, # BMI category  (Underweight, ... , Obese)
-    sex, # Extra confounder / breakdown variable
-    X_llcpwt) # final survey weight for population estimates
+    X_bmi5cat, # BMI category (Underweight, ..., Obese)
+    sex,       # extra confounder / breakdown variable
+    X_llcpwt   # final survey weight for population estimates
+  ) %>%
+  filter(!is.na(sleptim1), sleptim1 <= 24, !is.na(X_rfhype5))
 ```
 
-```{r mean-diff-sleep-time-and-pct-sleep-less-then-6-hours}
+```{r rq2-sleep-by-age-plot}
+dodge <- position_dodge(width = 0.4)
 rq2 %>%
-  filter(!is.na(sleptim1), !is.na(X_rfhype5)) %>%
-  group_by(X_ageg5yr, X_rfhype5) %>%
-  summarise(mean_sleep = mean(sleptim1), pct_short = 100 * round(mean(sleptim1 <= 6), 2), .groups="drop") %>%
-  pivot_wider(names_from=X_rfhype5, values_from= c(mean_sleep, pct_short) ) %>%
-  summarise(mean_sleep_diff = mean(mean_sleep_No - mean_sleep_Yes), mean_pct_diff=mean(pct_short_Yes-pct_short_No))
-  
-```
-
-```{r}
-dodge <- position_dodge(width=0.4)
-rq2 %>%
-  filter(!is.na(sleptim1), !is.na(X_rfhype5), !is.na(X_ageg5yr)) %>%
+  filter(!is.na(X_ageg5yr)) %>%
   group_by(X_ageg5yr, X_rfhype5) %>%
   summarise(mean_sleep = mean(sleptim1),
             q1 = quantile(sleptim1, 0.25),
@@ -303,72 +296,203 @@ rq2 %>%
   geom_errorbar(aes(ymin = q1, ymax = q3), width = 0.2, position = dodge) +
   geom_point(position = dodge) +
   geom_line(position = dodge) +
-  labs(x = "Age group", y = "Mean Sleep Hours",
+  labs(x = "Age group", y = "Mean sleep hours",
        colour = "High blood pressure",
        caption = "Bars show the interquartile range (25th–75th percentile)",
-       title = "Mean Sleep Hours by Age group for High Blood Pressure reported Yes/No") +
+       title = "Figure 2.1: Mean sleep hours by age group and high blood pressure") +
   theme(axis.text.x = element_text(angle = 90, hjust = 1))
-  
 ```
-```{r}
+
+```{r rq2-short-sleep-by-age-plot}
 rq2 %>%
-  filter(!is.na(sleptim1), !is.na(X_rfhype5), !is.na(X_ageg5yr)) %>%
+  filter(!is.na(X_ageg5yr)) %>%
   group_by(X_ageg5yr, X_rfhype5) %>%
   summarise(pct_short = 100 * mean(sleptim1 <= 6), .groups = "drop") %>%
   ggplot(aes(x = X_ageg5yr, y = pct_short, colour = X_rfhype5, group = X_rfhype5)) +
   geom_point() + geom_line() +
   labs(x = "Age group", y = "% sleeping 6 hours or less",
        colour = "High blood pressure",
-       title = "% sleeping houers 6 or less by Age group for reported High blood pressure Yes/No") +
+       title = "Figure 2.2: % sleeping 6 hours or less by age group and high blood pressure") +
   theme(axis.text.x = element_text(angle = 90, hjust = 1))
 ```
-```{r}
-dodge <- position_dodge(width=0.4)
-rq2 %>%
-  filter(!is.na(sleptim1), !is.na(X_rfhype5), !is.na(X_bmi5cat)) %>%
-  group_by(X_bmi5cat, X_rfhype5) %>%
-  summarise(mean_sleep = mean(sleptim1), pct_short = 100 * round(mean(sleptim1 <= 6), 2),
+
+```{r rq2-age-table}
+rq2_age <- rq2 %>%
+  filter(!is.na(X_ageg5yr)) %>%
+  group_by(X_ageg5yr, X_rfhype5) %>%
+  summarise(mean_sleep = mean(sleptim1),
+            pct_short  = 100 * mean(sleptim1 <= 6),
             .groups = "drop") %>%
-  pivot_wider(names_from=X_rfhype5, values_from=c("mean_sleep", "pct_short")) %>%
-  mutate(mean_sleep_diff = mean_sleep_No - mean_sleep_Yes, mean_pct_diff = pct_short_Yes - pct_short_No)
+  pivot_wider(names_from = X_rfhype5, values_from = c(mean_sleep, pct_short)) %>%
+  mutate(sleep_diff = mean_sleep_No - mean_sleep_Yes,
+         short_diff = pct_short_Yes - pct_short_No) %>%
+  select(X_ageg5yr, mean_sleep_No, mean_sleep_Yes, sleep_diff,
+         pct_short_No, pct_short_Yes, short_diff)
+
+knitr::kable(rq2_age, digits = 2,
+  caption = "Table 2.1: Sleep by high blood pressure, within age groups",
+  col.names = c("Age group", "Mean sleep (No)", "Mean sleep (Yes)", "Difference (No − Yes), h",
+                "% short (No)", "% short (Yes)", "Difference (Yes − No), points"))
 ```
 
-```{r}
+Averaged over the 13 age groups, people with high blood pressure sleep `r round(mean(rq2_age$sleep_diff), 2)` hours less and are `r round(mean(rq2_age$short_diff), 1)` percentage points more likely to sleep 6 hours or less.
+
+```{r rq2-bmi-table}
 rq2 %>%
-  filter(!is.na(sleptim1), !is.na(X_rfhype5), !is.na(X_bmi5cat)) %>%
+  filter(!is.na(X_bmi5cat)) %>%
+  group_by(X_bmi5cat, X_rfhype5) %>%
+  summarise(n = n(),
+            mean_sleep = mean(sleptim1),
+            pct_short  = 100 * mean(sleptim1 <= 6),
+            .groups = "drop") %>%
+  pivot_wider(names_from = X_rfhype5, values_from = c(n, mean_sleep, pct_short)) %>%
+  mutate(sleep_diff = mean_sleep_No - mean_sleep_Yes,
+         short_diff = pct_short_Yes - pct_short_No) %>%
+  select(X_bmi5cat, n_No, n_Yes, mean_sleep_No, mean_sleep_Yes, sleep_diff,
+         pct_short_No, pct_short_Yes, short_diff) %>%
+  knitr::kable(digits = 2,
+    caption = "Table 2.2: Sleep by high blood pressure, within BMI categories (all ages combined)",
+    col.names = c("BMI category", "n (No)", "n (Yes)", "Mean sleep (No)", "Mean sleep (Yes)",
+                  "Difference (No − Yes), h", "% short (No)", "% short (Yes)",
+                  "Difference (Yes − No), points"))
+```
+
+```{r rq2-short-sleep-by-bmi-plot}
+rq2 %>%
+  filter(!is.na(X_bmi5cat)) %>%
   group_by(X_bmi5cat, X_rfhype5) %>%
   summarise(pct_short = 100 * mean(sleptim1 <= 6), .groups = "drop") %>%
   ggplot(aes(x = X_bmi5cat, y = pct_short, colour = X_rfhype5, group = X_rfhype5)) +
   geom_point() + geom_line() +
   labs(x = "BMI category", y = "% sleeping 6 hours or less",
-       colour = "High blood pressure") +
+       colour = "High blood pressure",
+       title = "Figure 2.3: % sleeping 6 hours or less by BMI category and high blood pressure") +
   theme(axis.text.x = element_text(angle = 90, hjust = 1))
 ```
 
-```{r under-normal-weight-short-sleep-by-age}
+```{r rq2-under-normal-table}
 under_normal <- rq2 %>%
-  filter(!is.na(sleptim1), sleptim1 <= 24, !is.na(X_rfhype5), !is.na(X_ageg5yr),
-         X_bmi5cat %in% c("Underweight", "Normal weight")) %>%
+  filter(!is.na(X_ageg5yr), X_bmi5cat %in% c("Underweight", "Normal weight")) %>%
   group_by(X_ageg5yr, X_rfhype5) %>%
   summarise(n = n(), pct_short = 100 * mean(sleptim1 <= 6), .groups = "drop") %>%
   pivot_wider(names_from = X_rfhype5, values_from = c(n, pct_short)) %>%
   mutate(diff_pct = pct_short_Yes - pct_short_No)
 
 knitr::kable(under_normal, digits = 1,
-  caption = "% sleeping 6 hours or less by high blood pressure, Underweight + Normal weight, within age groups",
-  col.names = c("Age group", "n (No)", "n (Yes)", "% short (No)", "% short (Yes)", "Difference (Yes − No)"))
+  caption = "Table 2.3: % sleeping 6 hours or less by high blood pressure, underweight and normal-weight adults, within age groups",
+  col.names = c("Age group", "n (No)", "n (Yes)", "% short (No)", "% short (Yes)", "Difference (Yes − No), points"))
+```
 
-under_normal %>% summarise(mean_diff_pct = mean(diff_pct))
+Averaged over the age groups, the gap in Table 2.3 is `r round(mean(under_normal$diff_pct), 1)` percentage points.
+
+```{r rq2-age-confounding-table}
+rq2 %>%
+  group_by(X_rfhype5) %>%
+  summarise(n = n(),
+            mean_sleep   = mean(sleptim1),
+            w_mean_sleep = weighted.mean(sleptim1, X_llcpwt, na.rm = TRUE),
+            pct_short    = 100 * mean(sleptim1 <= 6),
+            pct_60plus   = 100 * mean(as.integer(X_ageg5yr) >= 9, na.rm = TRUE)) %>%
+  knitr::kable(digits = 2,
+    caption = "Table 2.4: Overall sleep and age profile by high blood pressure (all ages combined)",
+    col.names = c("High blood pressure", "n", "Mean sleep", "Weighted mean sleep",
+                  "% short", "% aged 60+"))
+```
+
+```{r rq2-sleep-by-age60-table}
+# Level 9 of X_ageg5yr is "Age 60 to 64", so levels 9-13 are 60 or older
+brfss2013 %>%
+  filter(!is.na(sleptim1), sleptim1 <= 24, !is.na(X_ageg5yr), !is.na(X_llcpwt)) %>%
+  mutate(age60 = ifelse(as.integer(X_ageg5yr) >= 9, "60+", "18-59")) %>%
+  group_by(age60) %>%
+  summarise(n         = n(),
+            mean      = mean(sleptim1),
+            w_mean    = weighted.mean(sleptim1, X_llcpwt),
+            median    = median(sleptim1),
+            pct_short = 100 * mean(sleptim1 <= 6),
+            pct_7plus = 100 * mean(sleptim1 >= 7)) %>%
+  knitr::kable(digits = 2,
+    caption = "Table 2.5: Sleep by age, 18–59 vs 60 or older (all respondents)",
+    col.names = c("Age", "n", "Mean sleep", "Weighted mean sleep", "Median sleep",
+                  "% short (≤ 6 h)", "% 7 h or more"))
 ```
 
 ### Analysis
 
 **Research question 2:** Among U.S. adults in 2013, is reported nightly sleep duration associated with having been told they have high blood pressure, and is the association still there within the same age group and BMI category?
 
-As the plot "Mean Sleep Hours by Age group for High Blood Pressure reported Yes/No" reveals, there is a consistent difference in sleep hours for these two groups and shrinks with age, but it is small compared with the variation between individuals within group (IQR).
+**Variables.** `sleptim1` is the self-reported average hours of sleep in a 24-hour period. It measures duration, not quality. `X_rfhype5` records whether the respondent was ever told by a health professional that they have high blood pressure. `X_ageg5yr` (13 age groups) and `X_bmi5cat` (4 BMI categories) are used to compare people within the same age or BMI group. The American Academy of Sleep Medicine and the Sleep Research Society recommended in 2015 that adults sleep at least 7 hours per night, so we call 6 hours or less "short sleep". All results are unweighted, except where a weighted mean is shown.
 
-The American Academy of Sleep Medicine and the Sleep Research Society published a consensus in 2015 recommending at least 7 hours of sleep per night for adults. For having a view of sleep deprivation we derived the plot "% sleeping houers 6 or less by Age group for reported High blood pressure Yes/No", which confirms the association between sleep quality and high blood pressure specially for lower age ranges.
+#### Sleep and high blood pressure within age groups
 
-The mean sleep difference in hours for each age group is 0.17 hours and for sleep deprivation (less then 6 hours) the difference in rate is around 8%. Considering BMI Category, the differences at mean of hours sleep does not seams to be relevant. High blood pressure is associated with a higher percentage of short sleepers and this association is weaker among overweight and obese people than among normal-weight people. For underweight and normal-weight adults, the gap in short sleepers averages about 8.7 percentage points across age groups (table "% sleeping 6 hours or less by high blood pressure, Underweight + Normal weight, within age groups"), and is largest between 25 and 54.
+Figure 2.1 shows that, in every age group, people with high blood pressure report less sleep on average. The gap is largest among younger adults and shrinks with age. It is small compared with the spread of sleep within each group (the interquartile ranges overlap heavily), but its direction never changes, so the association is systematic.
+
+Figure 2.2 shows the same pattern for short sleep: in every age group, a higher share of people with high blood pressure sleep 6 hours or less. The gap narrows from about age 60.
+
+Table 2.1 gives the numbers behind both figures. On average across age groups, people with high blood pressure sleep about 0.18 hours (about 10 minutes) less and are about 8 percentage points more likely to be short sleepers. Between ages 18 and 44 the gaps are about 0.25–0.32 hours and 11–12 points. From 65 onwards they fall to under 0.15 hours and about 3–5 points.
+
+#### Sleep and high blood pressure within BMI categories
+
+Table 2.2 compares the two groups within BMI categories, with all ages combined. Here the differences in mean sleep are tiny, and slightly reversed: people with high blood pressure report a few minutes *more* sleep. This reversal is explained by age (see the next subsection), because these comparisons are not made within age groups.
+
+The short-sleep gap still points the same way, but its size depends on BMI (Table 2.2 and Figure 2.3). It is 4.2 points for underweight and 2.2 points for normal-weight adults, but only about 0.3 points for overweight and obese adults. So the association between high blood pressure and short sleep is weaker among overweight and obese people.
+
+To check the underweight and normal-weight result without the age effect, Table 2.3 compares them within age groups. The short-sleep gap averages about 8.7 percentage points, and it is largest between ages 25 and 54.
+
+#### Why the overall comparison is misleading: age as a confounder
+
+When the age groups are combined, the mean-sleep result reverses: the high blood pressure group sleeps 7.06 hours and the other group 7.05 hours (Table 2.4). This is an example of **Simpson's paradox**: a relationship that holds inside every subgroup disappears or reverses when the subgroups are combined. It happens when a third variable (a confounder) is linked to both variables being compared.
+
+Here the confounder is age:
+
+1. Within every age group, people with high blood pressure sleep less (Table 2.1).
+2. Age is linked to high blood pressure: 64% of the high blood pressure group is 60 or older, against 30% of the others (Table 2.4).
+3. Age is also linked to sleep: people aged 60 or older sleep 7.25 hours on average, against 6.90 hours for those aged 18–59 (Table 2.5).
+4. So the high blood pressure group is mostly older people who sleep longer. When all ages are combined, this offsets the within-age gap.
+
+The overall comparison therefore partly measures "older vs younger" rather than "high blood pressure vs not". That is why this analysis compares people within age groups. The short-sleep rate does not reverse overall (34.3% vs 31.7%). Neither does the weighted mean (6.95 vs 6.99 hours), because the survey weights reduce the share of older respondents to match the population.
+
+#### Conclusion
+
+Within the same age group, adults who were told they have high blood pressure report slightly shorter sleep and are more often short sleepers. The gap is largest among younger adults. The association holds among underweight and normal-weight adults, and is weaker among overweight and obese adults. BRFSS is an observational survey, so this is an association only: we cannot tell whether short sleep raises blood pressure, high blood pressure (or its treatment) affects sleep, or a third factor drives both.
 
 **Research question 3:**
+
+* * *
+
+## Annex: Number of records by interview date and by state
+
+### Records by interview year and month
+
+`iyear` and `imonth` are the year and month of the interview. Although this is the 2013 survey, some interviews took place in January–March 2014, so both years appear.
+
+```{r annex-rows-by-year-month, fig.height = 5}
+brfss2013 %>%
+  filter(!is.na(iyear), !is.na(imonth)) %>%
+  count(iyear, imonth) %>%
+  mutate(year_month = factor(paste(iyear, imonth, sep = "-"),
+                             levels = paste(iyear, imonth, sep = "-"))) %>%
+  ggplot(aes(x = year_month, y = n, fill = iyear)) +
+  geom_col() +
+  scale_y_continuous(labels = scales::comma) +
+  labs(x = "Interview year-month", y = "Number of rows", fill = "Year",
+       title = "Number of records by interview year and month") +
+  theme(axis.text.x = element_text(angle = 90, hjust = 1, vjust = 0.5))
+```
+
+### Records by state
+
+`X_state` is the state FIPS code, stored as the state name. Two rows carry invalid codes ("0" and "80") and are kept here so that every row is counted.
+
+```{r annex-rows-by-state, fig.height = 10}
+brfss2013 %>%
+  filter(!is.na(X_state)) %>%
+  count(X_state) %>%
+  ggplot(aes(x = reorder(X_state, n), y = n)) +
+  geom_col() +
+  coord_flip() +
+  scale_y_continuous(labels = scales::comma) +
+  labs(x = "State", y = "Number of rows",
+       title = "Number of records by state") +
+  theme(axis.text.y = element_text(size = 7))
+```

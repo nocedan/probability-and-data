@@ -85,59 +85,6 @@ Reverse causation: poor health may cause less exercise, rather than the other wa
 
 Complete description of the data columns are at this [page](https://d3c33hcgiwev3.cloudfront.net/_e34476fda339107329fc316d1f98e042_brfss_codebook.html?Expires=1796143081&Signature=kG4d8STLok7Ytd0T6v1c7~Lw4ORyw7ClfRYC2Fkrb3sELdGTnlqzzJaoDxiAS7MjNX0MhqFbkJiszSz-ETMvxg31DXQ2eGb3rZa72cJIAzStNzxyjdJmM0tu58bsuUo44HQke6D5xDf0410H4oxHw8~OyZIzClvJ6ekDZXs9wQI_&Key-Pair-Id=APKAJLTNE6QMUY6HBC5A).
 
-### Dataset notes
-Categorical values are factors in the R workspace. All missing values are coded NA in the R Workspace.
-
-Many variables, such as age, race, education, as well as variables that measure counts of events (drinks, times eating fruit, etc.) have alternate versions in the Calculated Variables section of the dataset. Review this section prior to choosing variables for analysis.
-
-
-
-``` r
-# Keep plausible sleep values (0-24 h) and rows that have a final weight.
-# In the R file, _llcpwt is called X_llcpwt.
-dados <- brfss2013 %>%
-  filter(!is.na(sleptim1), sleptim1 <= 24, !is.na(X_llcpwt))
-
-# Unweighted mean (describes the sample) vs weighted mean (estimates the population)
-dados %>%
-  summarise(n_respondents  = n(),
-            unweighted_mean = mean(sleptim1),
-            weighted_mean   = sum(X_llcpwt * sleptim1) / sum(X_llcpwt))
-```
-
-```
-##   n_respondents unweighted_mean weighted_mean
-## 1        484383        7.051001      6.975377
-```
-
-
-``` r
-weighted.mean(dados$sleptim1, w = dados$X_llcpwt)
-```
-
-```
-## [1] 6.975377
-```
-
-
-``` r
-dados %>%
-  group_by(sex) %>%
-  summarise(n_respondents  = n(),
-            unweighted_mean = mean(sleptim1),
-            weighted_mean   = sum(X_llcpwt * sleptim1) / sum(X_llcpwt))
-```
-
-```
-## # A tibble: 3 × 4
-##   sex    n_respondents unweighted_mean weighted_mean
-##   <fct>          <int>           <dbl>         <dbl>
-## 1 Male          198908            7.03          6.95
-## 2 Female        285474            7.06          7.00
-## 3 <NA>               1            8             8
-```
-
-
 ## Part 2: Research questions
 
 **Research quesion 1:** Do adults with a history of cancer (excluding skin cancer) report different exercise, diet and sleep than adults without, within the same age group?

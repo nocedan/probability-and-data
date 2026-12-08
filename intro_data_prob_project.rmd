@@ -257,7 +257,7 @@ Cancer history comes from `chcocncr` ("ever told you had any other types of canc
 
 `exerany2` asks whether the respondent did any physical activity or exercise, other than their regular job, in the past 30 days. In every age group except 65–69, where the two rates are equal (13.8%), respondents who reported no exercise had a higher cancer rate than those who exercised (for example 3.8% vs. 1.9% at 35–39, and 23.0% vs. 21.0% at 80 or older).
 
-The ratio of the two rates (No/Yes) is largest at 35–39 (1.95) and generally falls with age, to about 1.0–1.1 from 65 onwards. In the youngest groups cancer is rare, so the ratios rest on few cases and are noisy. The peak at 35–39 should be checked further before reading much into it. The direction is also open: cancer or its treatment may reduce physical activity, rather than inactivity being linked to cancer.
+The ratio of the two rates (No/Yes) is largest at 35–39 (1.95) and generally falls with age, to about 1.0–1.1 from 65 onwards. In the youngest groups cancer is rare, so the ratios rest on few cases and are noisy. The peak at 35–39 rests on only about 750 respondents with cancer, so the ratio of 1.95 is uncertain and should be checked further before reading much into it. The direction is also open: cancer or its treatment may reduce physical activity, rather than inactivity being linked to cancer.
 
 #### Risk factor: diet
 
@@ -269,7 +269,7 @@ Within age groups, the cancer rate is almost the same in both fruit groups. The 
 
 `sleptim1` is the self-reported average hours of sleep in a 24-hour period. It measures duration, not quality. As the table "Mean sleep hours by cancer history, within age groups" shows, respondents with a cancer history report less sleep in every age group from 18 to 64. From 65 onwards the two groups sleep about the same: the differences are at most about 4 minutes and change sign from one age group to the next.
 
-The plot "Sleep difference by cancer history, within age groups" shows that the gap is largest among adults under 50 (about 25 minutes less at 40–44 and 24 minutes at 30–34) and becomes small from 50 onwards (2–3 minutes at 50–64). So among younger adults, a cancer history goes with noticeably shorter sleep. Possible reasons, such as treatment, pain or stress, are not measured here and could be explored further.
+The plot "Sleep difference by cancer history, within age groups" shows that the gap is largest among adults under 50 (about 25 minutes less at 40–44 and 24 minutes at 30–34) and becomes small from 50 onwards (2–3 minutes at 50–64). Below age 40, however, there are few respondents with cancer (243 to 749 per age group), and the survey weights add more noise, so the zig-zag between 0.25 and 0.42 hours should not be read age group by age group. From 50 onwards there are thousands of cases per age group. Overall, among younger adults a cancer history goes with noticeably shorter sleep. Possible reasons, such as treatment, pain or stress, are not measured here and could be explored further.
 
 
 
@@ -291,21 +291,15 @@ rq2 <- brfss2013 %>%
 ```
 
 ```{r rq2-sleep-by-age-plot}
-dodge <- position_dodge(width = 0.4)
 rq2 %>%
   filter(!is.na(X_ageg5yr)) %>%
   group_by(X_ageg5yr, X_rfhype5) %>%
-  summarise(mean_sleep = weighted.mean(sleptim1, X_llcpwt),
-            q1 = wquantile(sleptim1, X_llcpwt, 0.25),
-            q3 = wquantile(sleptim1, X_llcpwt, 0.75),
-            .groups = "drop") %>%
+  summarise(mean_sleep = weighted.mean(sleptim1, X_llcpwt), .groups = "drop") %>%
   ggplot(aes(x = X_ageg5yr, y = mean_sleep, colour = X_rfhype5, group = X_rfhype5)) +
-  geom_errorbar(aes(ymin = q1, ymax = q3), width = 0.2, position = dodge) +
-  geom_point(position = dodge) +
-  geom_line(position = dodge) +
+  geom_point() +
+  geom_line() +
   labs(x = "Age group", y = "Mean sleep hours (weighted)",
        colour = "High blood pressure",
-       caption = "Bars show the weighted interquartile range (25th–75th percentile)",
        title = "Figure 2.1: Mean sleep hours by age group and high blood pressure") +
   theme(axis.text.x = element_text(angle = 90, hjust = 1))
 ```
@@ -429,7 +423,7 @@ brfss2013 %>%
 
 #### Sleep and high blood pressure within age groups
 
-Figure 2.1 shows that, in nearly every age group, people with high blood pressure report less sleep on average. The gap is largest among younger adults and shrinks with age. At 70–79 the two groups sleep about the same (high blood pressure 0.01–0.03 hours *more*). The gap is small compared with the spread of sleep within each group (the interquartile ranges overlap heavily), but outside 70–79 its direction never changes, so the association is systematic.
+Figure 2.1 shows that, in nearly every age group, people with high blood pressure report less sleep on average. The gap is largest among younger adults and shrinks with age. At 70–79 the two groups sleep about the same (high blood pressure 0.01–0.03 hours *more*). The gap is small compared with the spread of sleep within each group (sleep is reported in whole hours, and the median is 7 hours both under and over 60, Table 2.5), but outside 70–79 its direction never changes, so the association is systematic.
 
 Figure 2.2 shows the pattern more clearly for short sleep: in every age group, a higher share of people with high blood pressure sleep 6 hours or less. The gap narrows from about age 60.
 
@@ -439,7 +433,7 @@ Table 2.1 gives the numbers behind both figures. On average across age groups, p
 
 Table 2.2 compares the two groups within BMI categories, with all ages combined. Here the differences in mean sleep are tiny. Among underweight and normal-weight adults, people with high blood pressure sleep 0.13 and 0.03 hours less. Among overweight and obese adults the difference is slightly reversed (0.02–0.04 hours *more* sleep with high blood pressure). These comparisons are not made within age groups, so they are pulled towards zero by age (see the next subsection).
 
-The short-sleep gap points the same way in every BMI category, but its size depends on BMI (Table 2.2 and Figure 2.3). It is 8.8 points for underweight and 3.2 points for normal-weight adults, but only 1.1 and 0.6 points for overweight and obese adults. So the association between high blood pressure and short sleep is weaker among overweight and obese people.
+The short-sleep gap points the same way in every BMI category, but its size depends on BMI (Table 2.2 and Figure 2.3). It is 8.8 points for underweight adults (the least precise figure, since only about 2,000 underweight respondents have high blood pressure) and 3.2 points for normal-weight adults, but only 1.1 and 0.6 points for overweight and obese adults. So the association between high blood pressure and short sleep is weaker among overweight and obese people.
 
 To check the underweight and normal-weight result without the age effect, Table 2.3 compares them within age groups. The short-sleep gap averages about 8.3 percentage points, and it is largest between ages 25 and 49 (10–15 points).
 
@@ -578,6 +572,7 @@ rq3_band %>%
   geom_text(aes(label = paste0("n = ", n_MB),
                 vjust = ifelse(short_diff < 0, 1.3, -0.4)), size = 3) +
   facet_wrap(~ sex) +
+  scale_y_continuous(expand = expansion(mult = 0.15)) +   # room for the n labels
   labs(x = "Age band", y = "Difference in % short sleep (MB − other), points", fill = NULL,
        caption = "n = number of mind-body respondents in the band",
        title = "Figure 3.3: Short-sleep difference in wider age bands") +
@@ -629,17 +624,24 @@ bind_rows(
 # so that the changes come from the adjustment and not from different missing values.
 women_cc <- women_ex %>% filter(!is.na(X_educag), !is.na(X_bmi5cat))
 
-rq3_adj <- bind_rows(
-  "None (crude)"           = adjusted_gap(women_cc, character(0)),
-  "Age"                    = adjusted_gap(women_cc, "X_ageg5yr"),
-  "Age + education"        = adjusted_gap(women_cc, c("X_ageg5yr", "X_educag")),
-  "Age + BMI"              = adjusted_gap(women_cc, c("X_ageg5yr", "X_bmi5cat")),
-  "Age + education + BMI"  = adjusted_gap(women_cc, c("X_ageg5yr", "X_educag", "X_bmi5cat")),
+# The gap exists only below age 65 (Figure 3.3), so each adjustment is done separately
+# for women under 65 (age groups 1-9) and 65 or older (10-13).
+adjust_all <- function(data) bind_rows(
+  "None (crude)"           = adjusted_gap(data, character(0)),
+  "Age"                    = adjusted_gap(data, "X_ageg5yr"),
+  "Age + education"        = adjusted_gap(data, c("X_ageg5yr", "X_educag")),
+  "Age + BMI"              = adjusted_gap(data, c("X_ageg5yr", "X_bmi5cat")),
+  "Age + education + BMI"  = adjusted_gap(data, c("X_ageg5yr", "X_educag", "X_bmi5cat")),
   .id = "adjusted_for")
 
-knitr::kable(rq3_adj, digits = c(0, 1, 0),
-  caption = "Table 3.4: Mind-body minus other exercise (women), compared within strata",
-  col.names = c("Compared within", "% short, points", "Mind-body respondents used"))
+rq3_adj <- bind_rows(
+  "Under 65"    = adjust_all(women_cc %>% filter(as.integer(X_ageg5yr) <= 9)),
+  "65 or older" = adjust_all(women_cc %>% filter(as.integer(X_ageg5yr) >= 10)),
+  .id = "age_group")
+
+knitr::kable(rq3_adj, digits = c(0, 0, 1, 0),
+  caption = "Table 3.4: Mind-body minus other exercise (women), compared within strata, by age",
+  col.names = c("Age", "Compared within", "% short, points", "Mind-body respondents used"))
 ```
 
 ### Analysis
@@ -667,7 +669,7 @@ Figure 3.2 shows the share of short sleepers in each exercise group, within each
 
 This is the main hidden pattern. The overall gap in Table 3.1 (28.8% vs 34.1%) mixes a clear gap among women with no clear gap among men. The mind-body group is 83% women, so the pooled number is mostly the women's result. **From here on, the analysis uses women only.**
 
-Age explains little of the women's gap. Table 3.4 shows that comparing within age groups moves it only from 5.4 to 5.0 points.
+Age is not a confounder here, but it changes the size of the gap. Among women under 65, comparing within age groups barely moves it (from 6.7 to 6.6 points, Table 3.4). Among women 65 or older there is no gap to explain (−0.1 points). So the confounders below are assessed for women under 65, and the 65-or-older rows of Table 3.4 are kept as a reference: no adjustment produces a gap there.
 
 #### Confounder 1: education (socio-economic status)
 
@@ -678,7 +680,7 @@ Education meets both conditions for a confounder (Table 3.3):
 1. It is linked to mind-body practice. The share of women exercisers whose main exercise is mind-body rises from 0.9% without a high-school diploma to 8.1% among college graduates.
 2. It is linked to sleep. Short sleep falls from 37.4% to 27.4% across the same levels.
 
-So part of the raw gap is "more educated vs less educated". Comparing within age and education together shrinks the gap from 5.0 to 2.7 points (Table 3.4), so education explains almost half of it.
+So part of the raw gap is "more educated vs less educated". Among women under 65, comparing within age and education together shrinks the gap from 6.6 to 4.4 points (Table 3.4), so education explains about a third of it.
 
 #### Confounder 2: BMI category
 
@@ -687,15 +689,15 @@ BMI also meets both conditions (Table 3.3):
 1. The share of mind-body practitioners falls from 7.0% among normal-weight women to 2.1% among obese women.
 2. Short sleep rises from 29.5% to 39.6%.
 
-Short sleep follows a U-shape with BMI: lowest at normal weight, higher for underweight women and highest for obese women. Comparing within age and BMI shrinks the gap from 5.0 to 3.8 points, about a quarter.
+Short sleep follows a U-shape with BMI: lowest at normal weight, higher for underweight women and highest for obese women. Among women under 65, comparing within age and BMI shrinks the gap from 6.6 to 5.0 points, about a quarter.
 
 #### Both confounders together
 
-Comparing within age, education *and* BMI (Table 3.4), the gap falls from 5.0 to **2.1 points**. So almost 60% of the age-adjusted gap is explained by mind-body practitioners being more educated and leaner. The rest remains.
+Comparing within age, education *and* BMI (Table 3.4), the gap among women under 65 falls from 6.6 to **3.3 points**. So about half of the age-adjusted gap is explained by mind-body practitioners being more educated and leaner. The other half remains.
 
 #### Conclusion
 
-Within the same age group, women whose main exercises include yoga, tai chi or Pilates are about 5 percentage points less likely to sleep 6 hours or less than women who do other kinds of exercise. The gap is found among women under 65 and almost disappears from 65 onwards. Almost 60% of it comes from education and BMI: mind-body practitioners are more often college graduates and less often obese, and both traits go with less short sleep. A gap of about 2 points remains after both are taken into account. Among men there is no clear association, but there are few mind-body men, so a small association cannot be ruled out. Non-exercisers sleep the least, but they differ from exercisers in too many ways for a direct comparison.
+Within the same age group, women under 65 whose main exercises include yoga, tai chi or Pilates are about 6.5 percentage points less likely to sleep 6 hours or less than women who do other kinds of exercise. From 65 onwards there is no gap. About half of the gap under 65 comes from education and BMI: mind-body practitioners are more often college graduates and less often obese, and both traits go with less short sleep. A gap of about 3.3 points remains after both are taken into account. Among men there is no clear association, but there are few mind-body men, so a small association cannot be ruled out. Non-exercisers sleep the least, but they differ from exercisers in too many ways for a direct comparison.
 
 These are associations only. BRFSS is observational, so other confounders (stress, job type, having children) may explain the remaining gap. The direction could also be reversed: people who sleep well may have more time or energy for a yoga class. `sleptim1` measures self-reported duration, not sleep quality. Finally, the mind-body group only includes people for whom it is one of their *two main* activities, so occasional practitioners are counted as "other exercise".
 

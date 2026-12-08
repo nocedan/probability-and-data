@@ -582,8 +582,8 @@ rq3 <- brfss2013 %>%
       exract11 %in% mindbody_levels | exract21 %in% mindbody_levels ~ "Mind-body",
       !is.na(exract11) ~ "Other exercise"),   # exercisers who named no activity are dropped
     mindbody  = factor(mindbody, levels = c("Mind-body", "Other exercise", "No exercise")),
-    sleep_cat = cut(sleptim1, breaks = c(-Inf, 6, 8, Inf),
-                    labels = c("Short (6 h or less)", "Recommended (7-8 h)", "Long (9 h or more)")),
+    sleep_cat = cut(sleptim1, breaks = c(-Inf, 6, Inf),
+                    labels = c("Short (6 h or less)", "7 h or more")),
     # Levels 1-5 of X_ageg5yr are 18-44, 6-9 are 45-64, 10-13 are 65 or older
     age_band  = cut(as.integer(X_ageg5yr), breaks = c(0, 5, 9, 13),
                     labels = c("18-44", "45-64", "65+"))) %>%
@@ -608,15 +608,14 @@ rq3 %>%
   summarise(n            = n(),
             mean_sleep   = mean(sleptim1),
             pct_short    = 100 * mean(sleptim1 <= 6),
-            pct_long     = 100 * mean(sleptim1 >= 9),
             pct_female   = 100 * mean(sex == "Female"),
             pct_60plus   = 100 * mean(as.integer(X_ageg5yr) >= 9),
             pct_college  = 100 * mean(X_educag == "Graduated from college or technical school", na.rm = TRUE),
             pct_income50 = 100 * mean(X_incomg == "$50,000 or more", na.rm = TRUE),
             pct_obese    = 100 * mean(X_bmi5cat == "Obese", na.rm = TRUE)) %>%
-  knitr::kable(digits = c(0, 0, 2, 1, 1, 1, 1, 1, 1, 1),
+  knitr::kable(digits = c(0, 0, 2, 1, 1, 1, 1, 1, 1),
     caption = "Table 3.1: Sleep and profile of each exercise group (all ages, both sexes)",
-    col.names = c("Group", "n", "Mean sleep", "% short", "% long",
+    col.names = c("Group", "n", "Mean sleep", "% short",
                   "% female", "% aged 60+", "% college graduate", "% income $50k+", "% obese"))
 ```
 
@@ -624,11 +623,11 @@ rq3 %>%
 
 **Table 3.1: Sleep and profile of each exercise group (all ages, both sexes)**
 
-|Group          |      n| Mean sleep| % short| % long| % female| % aged 60+| % college graduate| % income $50k+| % obese|
-|:--------------|------:|----------:|-------:|------:|--------:|----------:|------------------:|--------------:|-------:|
-|Mind-body      |   9374|       7.15|    25.3|    7.2|     86.5|       36.1|               63.4|           61.5|    12.0|
-|Other exercise | 315522|       7.07|    30.8|    7.8|     57.0|       41.8|               39.9|           48.5|    26.2|
-|No exercise    | 121378|       7.00|    38.2|   11.0|     62.3|       50.5|               22.0|           29.8|    38.5|
+|Group          |      n| Mean sleep| % short| % female| % aged 60+| % college graduate| % income $50k+| % obese|
+|:--------------|------:|----------:|-------:|--------:|----------:|------------------:|--------------:|-------:|
+|Mind-body      |   9374|       7.15|    25.3|     86.5|       36.1|               63.4|           61.5|    12.0|
+|Other exercise | 315522|       7.07|    30.8|     57.0|       41.8|               39.9|           48.5|    26.2|
+|No exercise    | 121378|       7.00|    38.2|     62.3|       50.5|               22.0|           29.8|    38.5|
 
 
 ``` r
@@ -643,7 +642,7 @@ rq3 %>%
   facet_wrap(~ sex) +
   scale_y_continuous(labels = scales::percent) +
   labs(x = "Exercise group", y = "Share of respondents", fill = "Sleep duration",
-       title = "Figure 3.1: Sleep duration category by exercise group and sex")
+       title = "Figure 3.1: Share of short sleepers by exercise group and sex")
 ```
 
 ![plot of chunk rq3-sleep-category-plot](figures/rq3-sleep-category-plot-1.png)
@@ -671,63 +670,60 @@ rq3_age <- rq3 %>%
   mutate(grp = ifelse(mindbody == "Mind-body", "MB", "Other")) %>%
   group_by(sex, X_ageg5yr, grp) %>%
   summarise(n          = n(),
-            mean_sleep = mean(sleptim1),
             pct_short  = 100 * mean(sleptim1 <= 6),
             .groups = "drop") %>%
-  pivot_wider(names_from = grp, values_from = c(n, mean_sleep, pct_short)) %>%
-  mutate(sleep_diff_min = 60 * (mean_sleep_MB - mean_sleep_Other),
-         short_diff     = pct_short_MB - pct_short_Other)
+  pivot_wider(names_from = grp, values_from = c(n, pct_short)) %>%
+  mutate(short_diff = pct_short_MB - pct_short_Other)
 
-knitr::kable(rq3_age, digits = c(0, 0, 0, 0, 2, 2, 1, 1, 1, 1),
-  caption = "Table 3.2: Sleep by exercise group, within sex and age groups (mind-body vs other exercise)",
-  col.names = c("Sex", "Age group", "n (mind-body)", "n (other)", "Mean sleep (mind-body)",
-                "Mean sleep (other)", "% short (mind-body)", "% short (other)",
-                "Difference in mean sleep (MB − other), min", "Difference in % short (MB − other), points"))
+knitr::kable(rq3_age, digits = c(0, 0, 0, 0, 1, 1, 1),
+  caption = "Table 3.2: Short sleep by exercise group, within sex and age groups (mind-body vs other exercise)",
+  col.names = c("Sex", "Age group", "n (mind-body)", "n (other)",
+                "% short (mind-body)", "% short (other)",
+                "Difference in % short (MB − other), points"))
 ```
 
 
 
-**Table 3.2: Sleep by exercise group, within sex and age groups (mind-body vs other exercise)**
+**Table 3.2: Short sleep by exercise group, within sex and age groups (mind-body vs other exercise)**
 
-|Sex    |Age group       | n (mind-body)| n (other)| Mean sleep (mind-body)| Mean sleep (other)| % short (mind-body)| % short (other)| Difference in mean sleep (MB − other), min| Difference in % short (MB − other), points|
-|:------|:---------------|-------------:|---------:|----------------------:|------------------:|-------------------:|---------------:|------------------------------------------:|------------------------------------------:|
-|Male   |Age 18 to 24    |            76|     10157|                   7.07|               7.08|                35.5|            31.7|                                       -0.9|                                        3.8|
-|Male   |Age 25 to 29    |            69|      7664|                   6.90|               6.86|                27.5|            37.1|                                        2.2|                                       -9.6|
-|Male   |Age 30 to 34    |            97|      8290|                   6.77|               6.79|                38.1|            38.7|                                       -0.9|                                       -0.6|
-|Male   |Age 35 to 39    |            87|      8263|                   6.74|               6.78|                39.1|            38.8|                                       -2.7|                                        0.3|
-|Male   |Age 40 to 44    |            98|      9496|                   6.96|               6.80|                35.7|            38.1|                                        9.5|                                       -2.4|
-|Male   |Age 45 to 49    |           104|     10451|                   6.98|               6.82|                30.8|            37.5|                                        9.8|                                       -6.8|
-|Male   |Age 50 to 54    |           123|     13154|                   6.87|               6.87|                33.3|            35.6|                                        0.1|                                       -2.3|
-|Male   |Age 55 to 59    |           144|     14508|                   6.92|               6.94|                32.6|            33.3|                                       -1.4|                                       -0.7|
-|Male   |Age 60 to 64    |           174|     14803|                   7.01|               7.09|                29.3|            28.6|                                       -4.9|                                        0.7|
-|Male   |Age 65 to 69    |           113|     13877|                   7.01|               7.25|                27.4|            24.3|                                      -14.6|                                        3.1|
-|Male   |Age 70 to 74    |            94|     10292|                   7.28|               7.38|                24.5|            21.4|                                       -6.0|                                        3.1|
-|Male   |Age 75 to 79    |            36|      6890|                   7.33|               7.45|                16.7|            20.8|                                       -6.7|                                       -4.1|
-|Male   |Age 80 or older |            47|      7772|                   7.51|               7.59|                17.0|            19.6|                                       -4.5|                                       -2.6|
-|Female |Age 18 to 24    |           500|      9169|                   7.13|               7.13|                29.8|            31.4|                                       -0.2|                                       -1.6|
-|Female |Age 25 to 29    |           508|      8233|                   7.15|               7.02|                28.0|            33.9|                                        7.5|                                       -6.0|
-|Female |Age 30 to 34    |           564|     10405|                   6.99|               6.96|                31.6|            35.0|                                        2.0|                                       -3.5|
-|Female |Age 35 to 39    |           596|     10821|                   7.11|               6.94|                24.7|            34.5|                                       10.0|                                       -9.8|
-|Female |Age 40 to 44    |           585|     11812|                   7.13|               6.94|                24.8|            33.7|                                       11.6|                                       -8.9|
-|Female |Age 45 to 49    |           659|     13690|                   7.12|               6.93|                25.3|            34.1|                                       11.6|                                       -8.8|
-|Female |Age 50 to 54    |           854|     17916|                   7.10|               6.91|                26.5|            34.7|                                       11.3|                                       -8.2|
-|Female |Age 55 to 59    |           929|     19695|                   7.12|               6.96|                24.1|            33.2|                                        9.6|                                       -9.1|
-|Female |Age 60 to 64    |           904|     20023|                   7.20|               7.09|                22.7|            28.9|                                        6.6|                                       -6.3|
-|Female |Age 65 to 69    |           828|     18630|                   7.28|               7.21|                21.5|            25.9|                                        4.1|                                       -4.4|
-|Female |Age 70 to 74    |           558|     14905|                   7.36|               7.26|                17.9|            25.3|                                        5.9|                                       -7.3|
-|Female |Age 75 to 79    |           302|     10881|                   7.36|               7.28|                17.5|            25.8|                                        4.4|                                       -8.2|
-|Female |Age 80 or older |           325|     13725|                   7.46|               7.41|                20.6|            23.9|                                        3.2|                                       -3.2|
+|Sex    |Age group       | n (mind-body)| n (other)| % short (mind-body)| % short (other)| Difference in % short (MB − other), points|
+|:------|:---------------|-------------:|---------:|-------------------:|---------------:|------------------------------------------:|
+|Male   |Age 18 to 24    |            76|     10157|                35.5|            31.7|                                        3.8|
+|Male   |Age 25 to 29    |            69|      7664|                27.5|            37.1|                                       -9.6|
+|Male   |Age 30 to 34    |            97|      8290|                38.1|            38.7|                                       -0.6|
+|Male   |Age 35 to 39    |            87|      8263|                39.1|            38.8|                                        0.3|
+|Male   |Age 40 to 44    |            98|      9496|                35.7|            38.1|                                       -2.4|
+|Male   |Age 45 to 49    |           104|     10451|                30.8|            37.5|                                       -6.8|
+|Male   |Age 50 to 54    |           123|     13154|                33.3|            35.6|                                       -2.3|
+|Male   |Age 55 to 59    |           144|     14508|                32.6|            33.3|                                       -0.7|
+|Male   |Age 60 to 64    |           174|     14803|                29.3|            28.6|                                        0.7|
+|Male   |Age 65 to 69    |           113|     13877|                27.4|            24.3|                                        3.1|
+|Male   |Age 70 to 74    |            94|     10292|                24.5|            21.4|                                        3.1|
+|Male   |Age 75 to 79    |            36|      6890|                16.7|            20.8|                                       -4.1|
+|Male   |Age 80 or older |            47|      7772|                17.0|            19.6|                                       -2.6|
+|Female |Age 18 to 24    |           500|      9169|                29.8|            31.4|                                       -1.6|
+|Female |Age 25 to 29    |           508|      8233|                28.0|            33.9|                                       -6.0|
+|Female |Age 30 to 34    |           564|     10405|                31.6|            35.0|                                       -3.5|
+|Female |Age 35 to 39    |           596|     10821|                24.7|            34.5|                                       -9.8|
+|Female |Age 40 to 44    |           585|     11812|                24.8|            33.7|                                       -8.9|
+|Female |Age 45 to 49    |           659|     13690|                25.3|            34.1|                                       -8.8|
+|Female |Age 50 to 54    |           854|     17916|                26.5|            34.7|                                       -8.2|
+|Female |Age 55 to 59    |           929|     19695|                24.1|            33.2|                                       -9.1|
+|Female |Age 60 to 64    |           904|     20023|                22.7|            28.9|                                       -6.3|
+|Female |Age 65 to 69    |           828|     18630|                21.5|            25.9|                                       -4.4|
+|Female |Age 70 to 74    |           558|     14905|                17.9|            25.3|                                       -7.3|
+|Female |Age 75 to 79    |           302|     10881|                17.5|            25.8|                                       -8.2|
+|Female |Age 80 or older |           325|     13725|                20.6|            23.9|                                       -3.2|
 
 ``` r
 # Average within-age gap for each sex, weighting each age group by its number of mind-body respondents
 rq3_sex_gap <- rq3_age %>%
   group_by(sex) %>%
   summarise(short_gap = weighted.mean(short_diff, n_MB),
-            sleep_gap = weighted.mean(sleep_diff_min, n_MB),
             n_MB      = sum(n_MB))
 ```
 
-Within the same age group, women whose main exercises include a mind-body practice are on average 6.8 percentage points less likely to be short sleepers and sleep 7.2 minutes more than other exercisers. For men the gaps are -1 points and -1.6 minutes. (Each age group is weighted by its number of mind-body respondents.)
+Within the same age group, women whose main exercises include a mind-body practice are on average 6.8 percentage points less likely to be short sleepers than other exercisers. For men the gap is -1 points. (Each age group is weighted by its number of mind-body respondents.)
 
 
 ``` r
@@ -769,14 +765,10 @@ adjusted_gap <- function(data, strata) {
     group_by(across(all_of(strata)), grp) %>%
     summarise(n         = n(),
               pct_short = 100 * mean(sleptim1 <= 6),
-              pct_long  = 100 * mean(sleptim1 >= 9),
-              mean_min  = 60 * mean(sleptim1),
               .groups = "drop") %>%
-    pivot_wider(names_from = grp, values_from = c(n, pct_short, pct_long, mean_min)) %>%
+    pivot_wider(names_from = grp, values_from = c(n, pct_short)) %>%
     filter(n_MB >= 10, !is.na(n_Other)) %>%
     summarise(short_gap = weighted.mean(pct_short_MB - pct_short_Other, n_MB),
-              long_gap  = weighted.mean(pct_long_MB  - pct_long_Other,  n_MB),
-              sleep_gap = weighted.mean(mean_min_MB  - mean_min_Other,  n_MB),
               n_MB      = sum(n_MB))
 }
 ```
@@ -832,29 +824,28 @@ rq3_adj <- bind_rows(
   "Age + education + BMI"  = adjusted_gap(women_cc, c("X_ageg5yr", "X_educag", "X_bmi5cat")),
   .id = "adjusted_for")
 
-knitr::kable(rq3_adj, digits = c(0, 1, 1, 1, 0),
+knitr::kable(rq3_adj, digits = c(0, 1, 0),
   caption = "Table 3.4: Mind-body minus other exercise (women), compared within strata",
-  col.names = c("Compared within", "% short, points", "% long, points",
-                "Mean sleep, minutes", "Mind-body respondents used"))
+  col.names = c("Compared within", "% short, points", "Mind-body respondents used"))
 ```
 
 
 
 **Table 3.4: Mind-body minus other exercise (women), compared within strata**
 
-|Compared within       | % short, points| % long, points| Mean sleep, minutes| Mind-body respondents used|
-|:---------------------|---------------:|--------------:|-------------------:|--------------------------:|
-|None (crude)          |            -6.2|           -0.8|                 5.6|                       7760|
-|Age                   |            -6.9|           -0.4|                 7.3|                       7760|
-|Age + education       |            -4.5|            0.1|                 5.4|                       7710|
-|Age + BMI             |            -5.3|           -0.2|                 5.8|                       7751|
-|Age + education + BMI |            -3.5|            0.3|                 4.5|                       7517|
+|Compared within       | % short, points| Mind-body respondents used|
+|:---------------------|---------------:|--------------------------:|
+|None (crude)          |            -6.2|                       7760|
+|Age                   |            -6.9|                       7760|
+|Age + education       |            -4.5|                       7710|
+|Age + BMI             |            -5.3|                       7751|
+|Age + education + BMI |            -3.5|                       7517|
 
 ### Analysis
 
 **Research question 3:** Among U.S. adults do those whose main exercises include mind-body practices (yoga or tai chi) report a different sleep duration than those whose main exercises are other kinds of exercise or no exercise at all, within the same age and sex groups?
 
-**Variables.** BRFSS asks people who exercise which two activities they spent the most time on in the past month (`exract11` and `exract21`). A respondent is in the **mind-body** group if either answer is Yoga, Tai Chi or Pilates. They are in the **other exercise** group if they exercised but named neither, and in the **no exercise** group if `exerany2` is No. Exercisers who named no activity are left out. `sleptim1` is the self-reported average hours of sleep in a 24-hour period. As in RQ2, 6 hours or less counts as "short sleep" and 9 hours or more as "long sleep". `X_ageg5yr` and `sex` are the stratifiers. `X_educag` and `X_bmi5cat` are the two confounders studied. All results are unweighted.
+**Variables.** BRFSS asks people who exercise which two activities they spent the most time on in the past month (`exract11` and `exract21`). A respondent is in the **mind-body** group if either answer is Yoga, Tai Chi or Pilates. They are in the **other exercise** group if they exercised but named neither, and in the **no exercise** group if `exerany2` is No. Exercisers who named no activity are left out. `sleptim1` is the self-reported average hours of sleep in a 24-hour period. As in RQ2, 6 hours or less counts as "short sleep". `X_ageg5yr` and `sex` are the stratifiers. `X_educag` and `X_bmi5cat` are the two confounders studied. All results are unweighted.
 
 The main comparison is **mind-body vs other exercise**. Comparing mind-body practitioners with everyone would mostly measure "active vs inactive". Comparing them with other exercisers isolates the *type* of exercise.
 
@@ -864,14 +855,14 @@ Table 3.1 shows that mind-body practitioners report the most sleep (7.15 h), the
 
 Table 3.1 also shows that the three groups are very different populations. The mind-body group is 86.5% women (57.0% among other exercisers). It is also more educated (63.4% college graduates vs 39.9%), richer (61.5% earn $50k or more vs 48.5%) and leaner (12.0% obese vs 26.2%). The no-exercise group is the opposite on every count: it is older, less educated and 38.5% obese. So its worse sleep cannot be compared with the mind-body group without much more adjustment, and the rest of this section compares exercisers only.
 
-Figure 3.1 shows where the difference comes from. Among women, the mind-body group has fewer short sleepers (24% vs 31%) and slightly fewer long sleepers (7% vs 8%), so more of it is in the recommended 7–8 hours (68% vs 61%). The sleep distribution is narrower, not just shifted. This is why the difference in *mean* sleep is small (a few minutes): fewer short sleepers raise the mean, and fewer long sleepers lower it. The percentage of short sleepers is the clearer measure, and the rest of the analysis uses it. Among men, the mind-body and other-exercise bars are almost identical.
+Figure 3.1 shows that among women, the mind-body group has fewer short sleepers (24% vs 31%). The difference in *mean* sleep is small (7.15 h vs 7.07 h in Table 3.1), so the percentage of short sleepers is the clearer measure, and the rest of the analysis uses it. Among men, the mind-body and other-exercise bars are almost identical.
 
 #### Within age and sex groups: a women's finding
 
 Figure 3.2 shows the share of short sleepers in each exercise group, within each age group and separately for each sex. Table 3.2 gives the numbers and the differences between mind-body and other exercisers.
 
-* **Women:** in all 13 age groups, the mind-body line lies below the other-exercise line: mind-body practitioners are less often short sleepers. The gap is smallest at 18–24 (1.6 points) and largest from 35 to 59 (8–10 points), where they also sleep 10–12 minutes more on average. Weighting each age group by its number of mind-body respondents, the average gap is 6.8 points and 7.2 minutes.
-* **Men:** the mind-body and other-exercise lines cross repeatedly, and the difference in Table 3.2 changes sign from one age group to the next, from +3.8 to −9.6 points, with no pattern. There are only 36–174 mind-body men per age group. As a rough check, the uncertainty of a proportion near 33% based on 100 people is about $\sqrt{0.33 \times 0.67 / 100} \approx 4.7$ points, so swings of this size are expected from chance alone. For about 600 women per age group it is about 1.9 points, so the women's gaps of 8–10 points are well above the noise. Figure 3.3 groups men into three wide age bands (290–545 mind-body men each). The gap stays within about ±2 points and changes sign at 65+. On average it is −1.0 points and −1.6 minutes, which is essentially zero.
+* **Women:** in all 13 age groups, the mind-body line lies below the other-exercise line: mind-body practitioners are less often short sleepers. The gap is smallest at 18–24 (1.6 points) and largest from 35 to 59 (8–10 points). Weighting each age group by its number of mind-body respondents, the average gap is 6.8 points.
+* **Men:** the mind-body and other-exercise lines cross repeatedly, and the difference in Table 3.2 changes sign from one age group to the next, from +3.8 to −9.6 points, with no pattern. There are only 36–174 mind-body men per age group. As a rough check, the uncertainty of a proportion near 33% based on 100 people is about $\sqrt{0.33 \times 0.67 / 100} \approx 4.7$ points, so swings of this size are expected from chance alone. For about 600 women per age group it is about 1.9 points, so the women's gaps of 8–10 points are well above the noise. Figure 3.3 groups men into three wide age bands (290–545 mind-body men each). The gap stays within about ±2 points and changes sign at 65+. On average it is −1.0 points, which is essentially zero.
 
 This is the main hidden pattern. The overall gap in Table 3.1 (25.3% vs 30.8%) mixes a clear gap among women with no gap among men. The mind-body group is 87% women, so the pooled number is mostly the women's result. **From here on, the analysis uses women only.**
 
@@ -899,11 +890,11 @@ Short sleep follows a U-shape with BMI: lowest at normal weight, higher for unde
 
 #### Both confounders together
 
-Comparing within age, education *and* BMI (Table 3.4), the gap falls from 6.9 to **3.5 points** and from 7.3 to **4.5 minutes**. So about half of the age-adjusted gap is explained by mind-body practitioners being more educated and leaner. The other half remains. The long-sleep difference is within ±1 point in every row, so the association is only at the short-sleep end.
+Comparing within age, education *and* BMI (Table 3.4), the gap falls from 6.9 to **3.5 points**. So about half of the age-adjusted gap is explained by mind-body practitioners being more educated and leaner. The other half remains.
 
 #### Conclusion
 
-Within the same age group, women whose main exercises include yoga, tai chi or Pilates are about 7 percentage points less likely to sleep 6 hours or less than women who do other kinds of exercise, and sleep about 7 minutes more. Their sleep is more concentrated in the recommended 7–8 hours. About half of this gap comes from education and BMI: mind-body practitioners are more often college graduates and less often obese, and both traits go with less short sleep. A gap of about 3.5 points remains after both are taken into account. Among men there is no clear association, but there are few mind-body men, so a small association cannot be ruled out. Non-exercisers sleep the least, but they differ from exercisers in too many ways for a direct comparison.
+Within the same age group, women whose main exercises include yoga, tai chi or Pilates are about 7 percentage points less likely to sleep 6 hours or less than women who do other kinds of exercise. About half of this gap comes from education and BMI: mind-body practitioners are more often college graduates and less often obese, and both traits go with less short sleep. A gap of about 3.5 points remains after both are taken into account. Among men there is no clear association, but there are few mind-body men, so a small association cannot be ruled out. Non-exercisers sleep the least, but they differ from exercisers in too many ways for a direct comparison.
 
 These are associations only. BRFSS is observational, so other confounders (stress, job type, having children) may explain the remaining gap. The direction could also be reversed: people who sleep well may have more time or energy for a yoga class. `sleptim1` measures self-reported duration, not sleep quality. Finally, the mind-body group only includes people for whom it is one of their *two main* activities, so occasional practitioners are counted as "other exercise".
 

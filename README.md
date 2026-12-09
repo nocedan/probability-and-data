@@ -72,11 +72,6 @@ Because people are selected at random, results can be generalized to non-institu
 **Weighting:** Weighting is described as **"a blanket adjustment for noncoverage and nonresponse"**. Raw, unweighted averages may not represent the population.The section warns that an unweighted analysis assumes noncoverage and nonresponse are the same in every group of the population.
 It also says weighting is meant to reduce bias from unequal chances of being selected, and that raking and weight trimming reduce error in the estimates
 
-<question>
-Quando se fala de bias, como isso afeta os resultados a seguir?
-Qualquer análise feita sem a utilização dos pesos irá carregar possíveis diferenças em taxas de resposta e cobertura para diferentes grupos da população. Quando considerados os pesos, somente o efeito de Self-report bias poderão influenciar na acurácia dos resultados.
-</question>
-
 #### Causality
 
 No causal conclusions are possible. BRFSS is an observational survey.

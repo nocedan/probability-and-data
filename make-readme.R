@@ -30,6 +30,6 @@ md <- c(header, md[-seq_len(yaml_end)])
 # Leave out the "Dataset notes" section (notes and weighted-mean examples) up to Part 2
 notes_start <- which(md == "### Dataset notes")
 part2_start <- which(md == "## Part 2: Research questions")
-md <- md[-(notes_start:(part2_start - 1))]
+if (length(notes_start) == 1 && length(part2_start) == 1) md <- md[-(notes_start:(part2_start - 1))]
 md <- sub("^Table: (.*)$", "**\\1**", md)   # pandoc table captions -> bold lines GitHub can show
 writeLines(md, "README.md")
